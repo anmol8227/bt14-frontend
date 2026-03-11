@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from "react";
 //  Admin   → Admin Panel → Node API → MongoDB → Analytics Charts
 // ════════════════════════════════════════════════════════════
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "https://bt14-backend-navo.onrender.com/api";
 
 // ─── MOCK DATA (jab backend nahi hai demo ke liye) ─────────
 const MOCK_FEEDBACKS = [
