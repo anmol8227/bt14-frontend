@@ -570,19 +570,18 @@ function AuthModal({ type, onLogin, onClose }) {
 
   // Fetch security questions when register tab opens
   useEffect(()=>{
-    if(tab==="register" && securityQuestions.length===0){
-      api("/auth/security-questions").then(d=>{
-        setSecurityQuestions(d.questions||[]);
-      }).catch(()=>{
-        // Fallback questions agar API fail ho
-        setSecurityQuestions([
-          {index:0,question:"Aapke pehle pet ka naam kya tha?"},
-          {index:1,question:"Aap kis school mein padhe?"},
-          {index:2,question:"Aapki maa ka maiden name kya hai?"},
-        ]);
-      });
-    }
-  },[tab]);
+  if(tab==="register" && securityQuestions.length===0){
+    api("/auth/security-questions").then(d=>{
+      setSecurityQuestions(d.questions||[]);
+    }).catch(()=>{
+      setSecurityQuestions([
+        {index:0,question:"Aapke pehle pet ka naam kya tha?"},
+        {index:1,question:"Aap kis school mein padhe?"},
+        {index:2,question:"Aapki maa ka maiden name kya hai?"},
+      ]);
+    });
+  }
+},[tab, securityQuestions.length]);
 
   const accentColor = isAdmin ? "var(--gold)" : "var(--blue)";
   const accentBg    = isAdmin ? "rgba(245,158,11,0.1)" : "rgba(59,130,246,0.1)";
