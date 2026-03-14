@@ -490,12 +490,19 @@ function Toast({ msg, type, done }) {
   useEffect(()=>{ const t=setTimeout(done,3000); return()=>clearTimeout(t); },[done]);
   return <div className={`toast ${type}`}>{type==="ok"?"✅":"❌"} {msg}</div>;
 }
+
+// ✅ FIX 1: CatChip — undefined id aur undefined label dono handle ho rahe hain
 function CatChip({ id }) {
-  const c = CATS.find(x=>x.id===id)||{ label:id, color:"#888", bg:"rgba(128,128,128,0.1)" };
-  return <span className="cat-chip" style={{background:c.bg,color:c.color}}>{c.label.split(" &")[0]}</span>;
+  if (!id) return (
+    <span className="cat-chip" style={{background:"rgba(128,128,128,0.1)",color:"#888"}}>Unknown</span>
+  );
+  const c = CATS.find(x => x.id === id) || { label: String(id), color:"#888", bg:"rgba(128,128,128,0.1)" };
+  return (
+    <span className="cat-chip" style={{background:c.bg, color:c.color}}>
+      {(c.label || "Unknown").split(" &")[0]}
+    </span>
+  );
 }
-
-
 
 
 // ════════════════════════════════════════════════════════════
@@ -1440,10 +1447,10 @@ function DeptPerformance({ token }) {
           {!cats.length ? <div className="empty"><div className="empty-icon">📊</div><p>Koi data nahi hai abhi</p></div> :
             <div className="bar-chart">
               {cats.map(c=>{
-                const cat = CATS.find(x=>x.id===c._id)||{ label:c._id, color:"#888" };
+                const cat = CATS.find(x=>x.id===c._id)||{ label: c._id || "Unknown", color:"#888" };
                 return (
                   <div key={c._id} className="bar-row">
-                    <div className="bar-lbl">{cat.label.replace(" &"," &\n")}</div>
+                    <div className="bar-lbl">{(cat.label || "Unknown").replace(" &"," &\n")}</div>
                     <div className="bar-track">
                       <div className="bar-fill" style={{width:`${(c.count/maxCount)*100}%`,background:cat.color}}>
                         {c.count}
@@ -1464,13 +1471,14 @@ function DeptPerformance({ token }) {
           {!cats.length ? <div className="empty"><div className="empty-icon">📊</div><p>Submit feedback to see data</p></div> :
             <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
               {cats.map(c=>{
-                const cat = CATS.find(x=>x.id===c._id)||{ label:c._id, color:"#888", bg:"rgba(128,128,128,0.1)" };
+                const cat = CATS.find(x=>x.id===c._id)||{ label: c._id || "Unknown", color:"#888", bg:"rgba(128,128,128,0.1)" };
                 const avg = parseFloat(c.avgRating);
                 return (
                   <div key={c._id} style={{background:cat.bg,border:`1px solid ${cat.color}30`,borderRadius:12,padding:"16px 14px",textAlign:"center"}}>
                     <div style={{fontSize:22,fontWeight:800,color:cat.color}}>{avg.toFixed(1)}</div>
                     <div style={{display:"flex",justifyContent:"center",margin:"6px 0"}}><Stars n={Math.round(avg)}/></div>
-                    <div style={{fontSize:11,color:"var(--muted2)",fontWeight:600}}>{cat.label.split(" &")[0]}</div>
+                    {/* ✅ FIX 2: DeptPerformance mein bhi label safely split ho raha hai */}
+                    <div style={{fontSize:11,color:"var(--muted2)",fontWeight:600}}>{(cat.label || "Unknown").split(" &")[0]}</div>
                     <div style={{fontSize:10,color:"var(--muted)",fontFamily:"var(--fm)",marginTop:4}}>{c.count} feedbacks</div>
                   </div>
                 );
