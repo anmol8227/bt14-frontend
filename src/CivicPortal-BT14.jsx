@@ -9,17 +9,18 @@ import { useState, useEffect, useCallback } from "react";
 
 const API_BASE = "https://bt14-backend-navo.onrender.com/api";
 
-// ─── MOCK DATA (jab backend nahi hai demo ke liye) ─────────
-  //const MOCK_FEEDBACKS = [
-  //{ _id:"1", issueId:"CIR-2024101", category:"roads",  rating:5, nps:9,  satisfied:true,  citizenName:"Rahul Sharma",   status:"Resolved",          daysToResolve:2, comment:"Road was fixed quickly!", tags:["Fast resolution","Staff was helpful"], createdAt:"2025-01-10" },
- // { _id:"2", issueId:"CIR-2024102", category:"water",  rating:3, nps:6,  satisfied:false, citizenName:"Priya Singh",    status:"Partially Resolved", daysToResolve:8, comment:"Drainage still leaks a bit.", tags:["Professional service"],             createdAt:"2025-01-15" },
- // { _id:"3", issueId:"CIR-2024103", category:"street", rating:5, nps:10, satisfied:true,  citizenName:"Amit Kumar",     status:"Resolved",          daysToResolve:1, comment:"Street light fixed same day!", tags:["Fast resolution","Easy to submit"], createdAt:"2025-01-20" },
-  //{ _id:"4", issueId:"CIR-2024104", category:"waste",  rating:4, nps:8,  satisfied:true,  citizenName:"Sunita Patel",   status:"Resolved",          daysToResolve:3, comment:"Waste cleared on time.",       tags:["Communication clear"],              createdAt:"2025-02-01" },
- // { _id:"5", issueId:"CIR-2024105", category:"parks",  rating:2, nps:3,  satisfied:false, citizenName:"Ravi Gupta",     status:"Escalated",         daysToResolve:15, comment:"Park still dirty.",           tags:[],                                   createdAt:"2025-02-05" },
-  //{ _id:"6", issueId:"CIR-2024106", category:"safety", rating:5, nps:9,  satisfied:true,  citizenName:"Neha Verma",     status:"Resolved",          daysToResolve:2, comment:"Very fast response!",          tags:["Fast resolution","Issue fully fixed"], createdAt:"2025-02-10" },
- // { _id:"7", issueId:"CIR-2024107", category:"roads",  rating:4, nps:8,  satisfied:true,  citizenName:"Deepak Das",     status:"Resolved",          daysToResolve:4, comment:"Good job team.",               tags:["Staff was helpful"],               createdAt:"2025-02-12" },
-//  { _id:"8", issueId:"CIR-2024108", category:"water",  rating:5, nps:10, satisfied:true,  citizenName:"Kavita Rao",     status:"Resolved",          daysToResolve:1, comment:"Excellent!",                   tags:["Fast resolution","Follow-up received"], createdAt:"2025-02-15" },
-//];
+
+async function api(path, method="GET", body=null, token=null) {
+  const hdrs = { "Content-Type":"application/json" };
+  if(token) hdrs.Authorization = `Bearer ${token}`;
+  const opts = { method, headers:hdrs };
+  if(body) opts.body = JSON.stringify(body);
+  const r = await fetch(`${API_BASE}${path}`, opts);
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error||d.message||"Something went wrong");
+  return d;
+}
+
 
 const CATS = [
   { id:"roads",  label:"Roads & Potholes",    color:"#ef4444", bg:"rgba(239,68,68,0.12)"    },
@@ -494,90 +495,8 @@ function CatChip({ id }) {
   return <span className="cat-chip" style={{background:c.bg,color:c.color}}>{c.label.split(" &")[0]}</span>;
 }
 
-// ─── MOCK API ────────────────────────────────────────────────
-let mockDb = { users:[
-  { id:"u1", name:"Rahul Sharma",   email:"citizen@bt14.gov",  password:"citizen123", role:"citizen" },
-  { id:"u2", name:"Admin BT14",     email:"admin@bt14.gov",    password:"admin123",   role:"admin"   },
-], feedbacks:[...MOCK_FEEDBACKS], nextId:100 };
 
-async function fakeApi(path, method="GET", body=null, token=null) {
-  await new Promise(r=>setTimeout(r,400+Math.random()*300));
-  const user = token ? mockDb.users.find(u=>u.id===token) : null;
 
-  if(path==="/auth/login" && method==="POST") {
-    const u = mockDb.users.find(u=>u.email===body.email && u.password===body.password);
-    if(!u) throw new Error("Invalid email or password");
-    return { token:u.id, user:{ id:u.id, name:u.name, email:u.email, role:u.role } };
-  }
-  if(path==="/auth/register" && method==="POST") {
-    if(mockDb.users.find(u=>u.email===body.email)) throw new Error("Email already registered");
-    const role = body.role==="admin" && body.adminKey==="BT14ADMIN" ? "admin" : "citizen";
-    const nu = { id:"u"+Date.now(), name:body.name, email:body.email, password:body.password, role };
-    mockDb.users.push(nu);
-    return { token:nu.id, user:{ id:nu.id, name:nu.name, email:nu.email, role:nu.role } };
-  }
-  if(!user) throw new Error("Unauthorized");
-
-  if(path==="/feedback" && method==="POST") {
-    const fb = { ...body, _id:String(++mockDb.nextId), citizenName:user.name, citizen:user.id, createdAt:new Date().toISOString() };
-    mockDb.feedbacks.unshift(fb);
-    return { success:true, feedback:fb, refCode:"FB-"+Math.random().toString(36).slice(2,8).toUpperCase() };
-  }
-  if(path.startsWith("/feedback/mine")) {
-    return { feedbacks: mockDb.feedbacks.filter(f=>f.citizen===user.id) };
-  }
-  if(path.startsWith("/feedback") && method==="GET") {
-    if(user.role!=="admin") throw new Error("Admin only");
-    const cat = new URL("http://x"+path).searchParams.get("category");
-    const page = parseInt(new URL("http://x"+path).searchParams.get("page")||"1");
-    const all = cat ? mockDb.feedbacks.filter(f=>f.category===cat) : mockDb.feedbacks;
-    const limit=12, start=(page-1)*limit;
-    return { feedbacks:all.slice(start,start+limit), total:all.length, page, pages:Math.ceil(all.length/limit) };
-  }
-  if(path==="/analytics/summary") {
-    if(user.role!=="admin") throw new Error("Admin only");
-    const fb = mockDb.feedbacks;
-    const avg = fb.length ? (fb.reduce((s,f)=>s+f.rating,0)/fb.length).toFixed(1) : 0;
-    const npsAll = fb.map(f=>f.nps).filter(x=>x!=null);
-    const promo = npsAll.filter(n=>n>=9).length, detract = npsAll.filter(n=>n<=6).length;
-    const nps = npsAll.length ? Math.round(((promo-detract)/npsAll.length)*100) : 0;
-    const satPct = fb.length ? Math.round((fb.filter(f=>f.satisfied).length/fb.length)*100) : 0;
-    const avgDays = fb.length ? (fb.reduce((s,f)=>s+(f.daysToResolve||0),0)/fb.length).toFixed(1) : 0;
-    return { total:fb.length, avgRating:avg, nps, satPct, avgDays, promoters:promo, detractors:detract, passives:npsAll.length-promo-detract };
-  }
-  if(path==="/analytics/by-category") {
-    if(user.role!=="admin") throw new Error("Admin only");
-    const map={};
-    mockDb.feedbacks.forEach(f=>{ if(!map[f.category]) map[f.category]={_id:f.category,count:0,avgRating:0,total:0}; map[f.category].count++; map[f.category].total+=f.rating; });
-    return { categories: Object.values(map).map(x=>({...x,avgRating:(x.total/x.count).toFixed(1)})).sort((a,b)=>b.count-a.count) };
-  }
-  if(path==="/analytics/monthly") {
-    if(user.role!=="admin") throw new Error("Admin only");
-    const months=["Aug","Sep","Oct","Nov","Dec","Jan","Feb"];
-    const data = months.map((m,i)=>({ m, score:65+Math.round(Math.random()*25), count:30+Math.round(Math.random()*50) }));
-    return { months:data };
-  }
-  throw new Error("Not found");
-}
-
-async function api(path, method="GET", body=null, token=null) {
-  // Try real backend first, fall back to mock
-  try {
-    const hdrs = { "Content-Type":"application/json" };
-    if(token) hdrs.Authorization = `Bearer ${token}`;
-    const opts = { method, headers:hdrs };
-    if(body) opts.body = JSON.stringify(body);
-    const r = await fetch(`${API_BASE}${path}`, opts);
-    const d = await r.json();
-    if(!r.ok) throw new Error(d.error||"Error");
-    return d;
-  } catch(e) {
-    if(e.message.includes("fetch") || e.message.includes("Failed") || e.message.includes("NetworkError")) {
-      return fakeApi(path, method, body, token);
-    }
-    throw e;
-  }
-}
 
 // ════════════════════════════════════════════════════════════
 //  LANDING PAGE
@@ -586,7 +505,7 @@ function Landing({ onSelect }) {
   return (
     <div className="landing">
       <div className="landing-inner fade-up">
-        <div className="landing-badge"><span/>BT14 · Civic Issue Resolution</div>
+        <div className="landing-badge"><span/>Civic Issue Resolution Portal</div>
         <h1>Civic Portal<br/>Feedback System</h1>
         <p></p>
 
@@ -629,12 +548,21 @@ function Landing({ onSelect }) {
 // ════════════════════════════════════════════════════════════
 function AuthModal({ type, onLogin, onClose }) {
   const isAdmin = type==="admin";
-  const [tab, setTab] = useState("login");
-  const [form, setForm] = useState({ name:"", email:"", password:"", adminKey:"" });
+  const [tab, setTab] = useState("login"); // login | register | forgot | reset-verify | reset-new
+  const [form, setForm] = useState({ name:"", email:"", password:"", adminKey:"", answers:["","",""], newPassword:"" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [info, setInfo] = useState("");
+  const [resetState, setResetState] = useState({ userId:null, questions:[], resetToken:null });
   const set = (k,v) => setForm(p=>({...p,[k]:v}));
+  const setAnswer = (i,v) => setForm(p=>({ ...p, answers: p.answers.map((a,idx)=>idx===i?v:a) }));
 
+  const accentColor = isAdmin ? "var(--gold)" : "var(--blue)";
+  const accentBg    = isAdmin ? "rgba(245,158,11,0.1)" : "rgba(59,130,246,0.1)";
+
+  // ── Login / Register ──
   const submit = async () => {
     setErr(""); setLoading(true);
     try {
@@ -642,70 +570,199 @@ function AuthModal({ type, onLogin, onClose }) {
         ? { email:form.email, password:form.password }
         : { name:form.name, email:form.email, password:form.password, role:isAdmin?"admin":"citizen", adminKey:form.adminKey };
       const data = await api(`/auth/${tab}`, "POST", body);
-      if(isAdmin && data.user.role!=="admin") throw new Error("Admin account required. Use admin@bt14.gov or register with BT14ADMIN key.");
+      if(isAdmin && data.user.role!=="admin") throw new Error("Admin account required. Register with admin key.");
       if(!isAdmin && data.user.role==="admin") throw new Error("Use Admin panel for admin accounts.");
       onLogin(data.token, data.user);
     } catch(e){ setErr(e.message); }
     setLoading(false);
   };
 
-  const accentColor = isAdmin ? "var(--gold)" : "var(--blue)";
-  const accentBg    = isAdmin ? "rgba(245,158,11,0.1)" : "rgba(59,130,246,0.1)";
+  // ── Forgot: Step 1 — send email, get questions ──
+  const submitForgot = async () => {
+    if(!form.email) return setErr("Email daalna zaroori hai");
+    setErr(""); setLoading(true);
+    try {
+      const data = await api("/auth/forgot-password", "POST", { email: form.email });
+      setResetState(p=>({ ...p, userId: data.userId, questions: data.questions||[] }));
+      setTab("reset-verify");
+      setInfo("Security questions ke jawab dein:");
+    } catch(e){ setErr(e.message); }
+    setLoading(false);
+  };
+
+  // ── Forgot: Step 2 — verify answers ──
+  const submitVerify = async () => {
+    if(form.answers.some(a=>!a.trim())) return setErr("Saare jawab bharna zaroori hai");
+    setErr(""); setLoading(true);
+    try {
+      const data = await api("/auth/forgot-password/verify", "POST", { userId: resetState.userId, answers: form.answers });
+      setResetState(p=>({ ...p, resetToken: data.resetToken }));
+      setTab("reset-new");
+      setInfo("");
+    } catch(e){ setErr(e.message); }
+    setLoading(false);
+  };
+
+  // ── Forgot: Step 3 — set new password ──
+  const submitNewPassword = async () => {
+    if(!form.newPassword || form.newPassword.length < 6) return setErr("Password kam se kam 6 characters ka hona chahiye");
+    setErr(""); setLoading(true);
+    try {
+      await api("/auth/reset-password", "POST", { resetToken: resetState.resetToken, newPassword: form.newPassword });
+      setTab("login");
+      setInfo("✅ Password reset ho gaya! Ab login karo.");
+      setForm(p=>({...p, newPassword:""}));
+    } catch(e){ setErr(e.message); }
+    setLoading(false);
+  };
+
+  const goBack = () => { setTab("login"); setErr(""); setInfo(""); setResetState({ userId:null, questions:[], resetToken:null }); setForm(p=>({...p, answers:["","",""], newPassword:""})); };
+
+  const isForgotFlow = tab==="forgot" || tab==="reset-verify" || tab==="reset-new";
 
   return (
     <div className="overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
       <div className="auth-box" style={{position:"relative"}}>
         <button className="close-btn" onClick={onClose}>✕ Close</button>
+
         <div className="auth-head">
-          <div className="auth-avatar" style={{background:accentBg}}>
-            {isAdmin ? "🔧" : "👤"}
+          <div className="auth-avatar" style={{background: isForgotFlow ? "rgba(139,92,246,0.1)" : accentBg}}>
+            {isForgotFlow ? "🔑" : isAdmin ? "🔧" : "👤"}
           </div>
-          <h2 style={{color:accentColor}}>{isAdmin ? "Admin / Authority" : "Citizen Portal"}</h2>
-          <p>{isAdmin ? "Secure admin login — analytics access" : "Login or register to submit feedback"}</p>
+          <h2 style={{color: isForgotFlow ? "var(--purple)" : accentColor}}>
+            {tab==="forgot" && "Password Reset"}
+            {tab==="reset-verify" && "Security Questions"}
+            {tab==="reset-new" && "Naya Password Set Karo"}
+            {tab==="login" && (isAdmin ? "Admin / Authority" : "Citizen Portal")}
+            {tab==="register" && (isAdmin ? "Admin Register" : "Register")}
+          </h2>
+          <p style={{color:"var(--muted2)",fontSize:13}}>
+            {tab==="forgot" && "Apna registered email daalo"}
+            {tab==="reset-verify" && "Apne security answers verify karo"}
+            {tab==="reset-new" && "Kam se kam 6 characters ka password daalo"}
+            {tab==="login" && (isAdmin ? "Secure admin login — analytics access" : "Login or register to submit feedback")}
+            {tab==="register" && "Naya account banao"}
+          </p>
         </div>
 
-        <div className="auth-tabs">
-          <button className={`auth-tab ${tab==="login"?"on":""}`}
-            style={tab==="login"?{background:accentColor,color:isAdmin?"#07090f":"#fff"}:{}}
-            onClick={()=>setTab("login")}>Login</button>
-          <button className={`auth-tab ${tab==="register"?"on":""}`}
-            style={tab==="register"?{background:accentColor,color:isAdmin?"#07090f":"#fff"}:{}}
-            onClick={()=>setTab("register")}>Register</button>
-        </div>
-
-        {isAdmin && tab==="register" && (
-          <div className="info-box">⚠️ </div>
+        {/* Tabs — only show for login/register */}
+        {!isForgotFlow && (
+          <div className="auth-tabs">
+            <button className={`auth-tab ${tab==="login"?"on":""}`}
+              style={tab==="login"?{background:accentColor,color:isAdmin?"#07090f":"#fff"}:{}}
+              onClick={()=>{ setTab("login"); setErr(""); setInfo(""); }}>Login</button>
+            <button className={`auth-tab ${tab==="register"?"on":""}`}
+              style={tab==="register"?{background:accentColor,color:isAdmin?"#07090f":"#fff"}:{}}
+              onClick={()=>{ setTab("register"); setErr(""); setInfo(""); }}>Register</button>
+          </div>
         )}
-        {err && <div className="err-box">❌ {err}</div>}
 
-        {tab==="register" && (
+        {isAdmin && tab==="register" && <div className="info-box">⚠️ Admin key required for admin registration</div>}
+        {info && <div className="info-box">ℹ️ {info}</div>}
+        {err  && <div className="err-box">❌ {err}</div>}
+
+        {/* ── LOGIN FORM ── */}
+        {tab==="login" && (<>
+          <div className="inp-wrap">
+            <label className="inp-label">Email Address</label>
+            <input className={`inp ${isAdmin?"inp-admin":""}`} type="email" autoComplete="email" placeholder={isAdmin?"admin@example.com":"citizen@example.com"} value={form.email} onChange={e=>set("email",e.target.value)}/>
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-label">Password</label>
+            <div style={{position:"relative"}}>
+              <input className={`inp ${isAdmin?"inp-admin":""}`} type={showPassword?"text":"password"} autoComplete="current-password" placeholder="••••••••" value={form.password} onChange={e=>set("password",e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()} style={{paddingRight:42}}/>
+              <button type="button" onClick={()=>setShowPassword(p=>!p)} style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"var(--muted2)",fontSize:16,padding:0,lineHeight:1}}>
+                {showPassword?"🙈":"👁️"}
+              </button>
+            </div>
+          </div>
+          <div style={{textAlign:"right",marginBottom:14}}>
+            <button type="button" onClick={()=>{ setTab("forgot"); setErr(""); setInfo(""); }}
+              style={{background:"none",border:"none",color:"var(--purple)",fontSize:12,cursor:"pointer",fontFamily:"var(--f)",textDecoration:"underline"}}>
+              🔑 Password Reset
+            </button>
+          </div>
+          <button className="submit-btn" disabled={loading} style={{background:accentColor,color:isAdmin?"#07090f":"#fff"}} onClick={submit}>
+            {loading ? <Spin/> : "Login →"}
+          </button>
+        </>)}
+
+        {/* ── REGISTER FORM ── */}
+        {tab==="register" && (<>
           <div className="inp-wrap">
             <label className="inp-label">Full Name</label>
             <input className="inp" placeholder="Your full name" value={form.name} onChange={e=>set("name",e.target.value)}/>
           </div>
-        )}
-        <div className="inp-wrap">
-          <label className="inp-label">Email Address</label>
-          <input className={`inp ${isAdmin?"inp-admin":""}`} type="email" placeholder={isAdmin?"admin@bt14.gov":"citizen@example.com"} value={form.email} onChange={e=>set("email",e.target.value)}/>
-        </div>
-        <div className="inp-wrap">
-          <label className="inp-label">Password</label>
-          <input className={`inp ${isAdmin?"inp-admin":""}`} type="password" placeholder="••••••••" value={form.password} onChange={e=>set("password",e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()}/>
-        </div>
-        {isAdmin && tab==="register" && (
           <div className="inp-wrap">
-            <label className="inp-label">Admin Key</label>
-            <input className="inp inp-admin" placeholder="Enter admin key" value={form.adminKey} onChange={e=>set("adminKey",e.target.value)}/>
+            <label className="inp-label">Email Address</label>
+            <input className={`inp ${isAdmin?"inp-admin":""}`} type="email" autoComplete="email" placeholder="your@email.com" value={form.email} onChange={e=>set("email",e.target.value)}/>
           </div>
-        )}
+          <div className="inp-wrap">
+            <label className="inp-label">Password</label>
+            <div style={{position:"relative"}}>
+              <input className={`inp ${isAdmin?"inp-admin":""}`} type={showPassword?"text":"password"} autoComplete="new-password" placeholder="••••••••" value={form.password} onChange={e=>set("password",e.target.value)} style={{paddingRight:42}}/>
+              <button type="button" onClick={()=>setShowPassword(p=>!p)} style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"var(--muted2)",fontSize:16,padding:0,lineHeight:1}}>
+                {showPassword?"🙈":"👁️"}
+              </button>
+            </div>
+          </div>
+          {isAdmin && (
+            <div className="inp-wrap">
+              <label className="inp-label">Admin Key</label>
+              <input className="inp inp-admin" placeholder="Enter admin key" value={form.adminKey} onChange={e=>set("adminKey",e.target.value)}/>
+            </div>
+          )}
+          <button className="submit-btn" disabled={loading} style={{background:accentColor,color:isAdmin?"#07090f":"#fff",marginTop:4}} onClick={submit}>
+            {loading ? <Spin/> : "Create Account →"}
+          </button>
+        </>)}
 
-        <button className="submit-btn" disabled={loading}
-          style={{background:accentColor, color:isAdmin?"#07090f":"#fff", marginTop:4}}
-          onClick={submit}>
-          {loading ? <Spin/> : tab==="login" ? "Login →" : "Create Account →"}
-        </button>
+        {/* ── FORGOT: Step 1 — Email ── */}
+        {tab==="forgot" && (<>
+          <div className="inp-wrap">
+            <label className="inp-label">Registered Email</label>
+            <input className="inp" type="email" placeholder="your@email.com" value={form.email} onChange={e=>set("email",e.target.value)} onKeyDown={e=>e.key==="Enter"&&submitForgot()}/>
+          </div>
+          <button className="submit-btn" disabled={loading} style={{background:"var(--purple)",color:"#fff",marginBottom:10}} onClick={submitForgot}>
+            {loading ? <Spin/> : "Security Questions Dekho →"}
+          </button>
+          <button type="button" onClick={goBack} style={{width:"100%",background:"none",border:"1px solid var(--border)",borderRadius:10,padding:"10px",color:"var(--muted2)",cursor:"pointer",fontFamily:"var(--f)",fontSize:13}}>
+            ← Wapas Login pe
+          </button>
+        </>)}
 
-        
+        {/* ── FORGOT: Step 2 — Security Questions ── */}
+        {tab==="reset-verify" && (<>
+          {resetState.questions.map((q,i)=>(
+            <div className="inp-wrap" key={i}>
+              <label className="inp-label">Q{i+1}: {q.question}</label>
+              <input className="inp" placeholder="Apna jawab likho…" value={form.answers[i]} onChange={e=>setAnswer(i,e.target.value)} onKeyDown={e=>e.key==="Enter"&&i===2&&submitVerify()}/>
+            </div>
+          ))}
+          <button className="submit-btn" disabled={loading} style={{background:"var(--purple)",color:"#fff",marginBottom:10}} onClick={submitVerify}>
+            {loading ? <Spin/> : "Verify Answers →"}
+          </button>
+          <button type="button" onClick={goBack} style={{width:"100%",background:"none",border:"1px solid var(--border)",borderRadius:10,padding:"10px",color:"var(--muted2)",cursor:"pointer",fontFamily:"var(--f)",fontSize:13}}>
+            ← Wapas Login pe
+          </button>
+        </>)}
+
+        {/* ── FORGOT: Step 3 — New Password ── */}
+        {tab==="reset-new" && (<>
+          <div className="inp-wrap">
+            <label className="inp-label">Naya Password</label>
+            <div style={{position:"relative"}}>
+              <input className="inp" type={showNewPassword?"text":"password"} placeholder="Kam se kam 6 characters" value={form.newPassword} onChange={e=>set("newPassword",e.target.value)} onKeyDown={e=>e.key==="Enter"&&submitNewPassword()} style={{paddingRight:42}}/>
+              <button type="button" onClick={()=>setShowNewPassword(p=>!p)} style={{position:"absolute",right:12,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"var(--muted2)",fontSize:16,padding:0,lineHeight:1}}>
+                {showNewPassword?"🙈":"👁️"}
+              </button>
+            </div>
+          </div>
+          <button className="submit-btn" disabled={loading} style={{background:"var(--green)",color:"#fff",marginBottom:10}} onClick={submitNewPassword}>
+            {loading ? <Spin/> : "✅ Password Reset Karo"}
+          </button>
+        </>)}
+
       </div>
     </div>
   );
@@ -742,7 +799,7 @@ function CitizenApp({ token, user, onLogout }) {
             <div className="sb-logo" style={{background:"rgba(59,130,246,0.15)"}}>👤</div>
             <div className="sb-logo-text">
               <h1>Citizen Portal</h1>
-              <p>BT14 Civic Feedback</p>
+              <p>Civic Feedback Portal</p>
             </div>
           </div>
           <div className="user-pill">
@@ -1039,7 +1096,7 @@ function AdminApp({ token, user, onLogout }) {
             <div className="sb-logo" style={{background:"rgba(245,158,11,0.15)"}}>🔧</div>
             <div className="sb-logo-text">
               <h1>Admin Panel</h1>
-              <p>BT14 Authority</p>
+              <p>Authority Panel</p>
             </div>
           </div>
           <div className="user-pill">
@@ -1291,7 +1348,7 @@ function MonthlyGraph({ token }) {
   const [loading, setLoading] = useState(true);
   useEffect(()=>{
     api("/analytics/monthly","GET",null,token).then(d=>setData(d.months||[])).catch(()=>{
-      setData([{m:"Aug",score:72,count:38},{m:"Sep",score:75,count:44},{m:"Oct",score:68,count:52},{m:"Nov",score:81,count:49},{m:"Dec",score:79,count:41},{m:"Jan",score:84,count:63},{m:"Feb",score:87,count:71}]);
+      setData([]);
     }).finally(()=>setLoading(false));
   },[token]);
 
@@ -1445,16 +1502,37 @@ function DeptPerformance({ token }) {
 //  ROOT APP
 // ════════════════════════════════════════════════════════════
 export default function App() {
-  const [screen,  setScreen]  = useState("landing");  // landing | citizen | admin
-  const [modal,   setModal]   = useState(null);       // null | "citizen" | "admin"
+  const [screen,  setScreen]  = useState("landing");
+  const [modal,   setModal]   = useState(null);
   const [token,   setToken]   = useState(null);
   const [user,    setUser]    = useState(null);
 
-  const handleLogin = (t,u) => {
+  // Restore session from localStorage on page load
+  useEffect(() => {
+    try {
+      const savedToken = localStorage.getItem("cp_token");
+      const savedUser  = JSON.parse(localStorage.getItem("cp_user") || "null");
+      if (savedToken && savedUser) {
+        setToken(savedToken);
+        setUser(savedUser);
+        setScreen(savedUser.role === "admin" ? "admin" : "citizen");
+      }
+    } catch {}
+  }, []);
+
+  const handleLogin = (t, u) => {
     setToken(t); setUser(u); setModal(null);
-    setScreen(u.role==="admin" ? "admin" : "citizen");
+    setScreen(u.role === "admin" ? "admin" : "citizen");
+    localStorage.setItem("cp_token", t);
+    localStorage.setItem("cp_user", JSON.stringify(u));
   };
-  const handleLogout = () => { setToken(null); setUser(null); setScreen("landing"); };
+
+  const handleLogout = () => {
+    setToken(null); setUser(null); setScreen("landing");
+    localStorage.removeItem("cp_token");
+    localStorage.removeItem("cp_user");
+  };
+
   const handleSelect = type => setModal(type);
 
   return (
