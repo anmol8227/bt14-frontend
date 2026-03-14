@@ -10,16 +10,16 @@ import { useState, useEffect, useCallback } from "react";
 const API_BASE = "https://bt14-backend-navo.onrender.com/api";
 
 // ─── MOCK DATA (jab backend nahi hai demo ke liye) ─────────
-const MOCK_FEEDBACKS = [
-  { _id:"1", issueId:"CIR-2024101", category:"roads",  rating:5, nps:9,  satisfied:true,  citizenName:"Rahul Sharma",   status:"Resolved",          daysToResolve:2, comment:"Road was fixed quickly!", tags:["Fast resolution","Staff was helpful"], createdAt:"2025-01-10" },
-  { _id:"2", issueId:"CIR-2024102", category:"water",  rating:3, nps:6,  satisfied:false, citizenName:"Priya Singh",    status:"Partially Resolved", daysToResolve:8, comment:"Drainage still leaks a bit.", tags:["Professional service"],             createdAt:"2025-01-15" },
-  { _id:"3", issueId:"CIR-2024103", category:"street", rating:5, nps:10, satisfied:true,  citizenName:"Amit Kumar",     status:"Resolved",          daysToResolve:1, comment:"Street light fixed same day!", tags:["Fast resolution","Easy to submit"], createdAt:"2025-01-20" },
-  { _id:"4", issueId:"CIR-2024104", category:"waste",  rating:4, nps:8,  satisfied:true,  citizenName:"Sunita Patel",   status:"Resolved",          daysToResolve:3, comment:"Waste cleared on time.",       tags:["Communication clear"],              createdAt:"2025-02-01" },
-  { _id:"5", issueId:"CIR-2024105", category:"parks",  rating:2, nps:3,  satisfied:false, citizenName:"Ravi Gupta",     status:"Escalated",         daysToResolve:15, comment:"Park still dirty.",           tags:[],                                   createdAt:"2025-02-05" },
-  { _id:"6", issueId:"CIR-2024106", category:"safety", rating:5, nps:9,  satisfied:true,  citizenName:"Neha Verma",     status:"Resolved",          daysToResolve:2, comment:"Very fast response!",          tags:["Fast resolution","Issue fully fixed"], createdAt:"2025-02-10" },
-  { _id:"7", issueId:"CIR-2024107", category:"roads",  rating:4, nps:8,  satisfied:true,  citizenName:"Deepak Das",     status:"Resolved",          daysToResolve:4, comment:"Good job team.",               tags:["Staff was helpful"],               createdAt:"2025-02-12" },
-  { _id:"8", issueId:"CIR-2024108", category:"water",  rating:5, nps:10, satisfied:true,  citizenName:"Kavita Rao",     status:"Resolved",          daysToResolve:1, comment:"Excellent!",                   tags:["Fast resolution","Follow-up received"], createdAt:"2025-02-15" },
-];
+  //const MOCK_FEEDBACKS = [
+  //{ _id:"1", issueId:"CIR-2024101", category:"roads",  rating:5, nps:9,  satisfied:true,  citizenName:"Rahul Sharma",   status:"Resolved",          daysToResolve:2, comment:"Road was fixed quickly!", tags:["Fast resolution","Staff was helpful"], createdAt:"2025-01-10" },
+ // { _id:"2", issueId:"CIR-2024102", category:"water",  rating:3, nps:6,  satisfied:false, citizenName:"Priya Singh",    status:"Partially Resolved", daysToResolve:8, comment:"Drainage still leaks a bit.", tags:["Professional service"],             createdAt:"2025-01-15" },
+ // { _id:"3", issueId:"CIR-2024103", category:"street", rating:5, nps:10, satisfied:true,  citizenName:"Amit Kumar",     status:"Resolved",          daysToResolve:1, comment:"Street light fixed same day!", tags:["Fast resolution","Easy to submit"], createdAt:"2025-01-20" },
+  //{ _id:"4", issueId:"CIR-2024104", category:"waste",  rating:4, nps:8,  satisfied:true,  citizenName:"Sunita Patel",   status:"Resolved",          daysToResolve:3, comment:"Waste cleared on time.",       tags:["Communication clear"],              createdAt:"2025-02-01" },
+ // { _id:"5", issueId:"CIR-2024105", category:"parks",  rating:2, nps:3,  satisfied:false, citizenName:"Ravi Gupta",     status:"Escalated",         daysToResolve:15, comment:"Park still dirty.",           tags:[],                                   createdAt:"2025-02-05" },
+  //{ _id:"6", issueId:"CIR-2024106", category:"safety", rating:5, nps:9,  satisfied:true,  citizenName:"Neha Verma",     status:"Resolved",          daysToResolve:2, comment:"Very fast response!",          tags:["Fast resolution","Issue fully fixed"], createdAt:"2025-02-10" },
+ // { _id:"7", issueId:"CIR-2024107", category:"roads",  rating:4, nps:8,  satisfied:true,  citizenName:"Deepak Das",     status:"Resolved",          daysToResolve:4, comment:"Good job team.",               tags:["Staff was helpful"],               createdAt:"2025-02-12" },
+//  { _id:"8", issueId:"CIR-2024108", category:"water",  rating:5, nps:10, satisfied:true,  citizenName:"Kavita Rao",     status:"Resolved",          daysToResolve:1, comment:"Excellent!",                   tags:["Fast resolution","Follow-up received"], createdAt:"2025-02-15" },
+//];
 
 const CATS = [
   { id:"roads",  label:"Roads & Potholes",    color:"#ef4444", bg:"rgba(239,68,68,0.12)"    },
@@ -588,7 +588,7 @@ function Landing({ onSelect }) {
       <div className="landing-inner fade-up">
         <div className="landing-badge"><span/>BT14 · Civic Issue Resolution</div>
         <h1>Civic Portal<br/>Feedback System</h1>
-        <p>Service quality data collect karo. Citizens feedback denge, authorities analytics dekhenge — real-time.</p>
+        <p></p>
 
         <div className="portal-cards">
           <div className="portal-card user-card" onClick={()=>onSelect("citizen")}>
@@ -618,9 +618,7 @@ function Landing({ onSelect }) {
           </div>
         </div>
 
-        <div className="landing-footer">
-          Demo: <span>citizen@bt14.gov / citizen123</span> &nbsp;|&nbsp; <span>admin@bt14.gov / admin123</span>
-        </div>
+        
       </div>
     </div>
   );
@@ -676,7 +674,7 @@ function AuthModal({ type, onLogin, onClose }) {
         </div>
 
         {isAdmin && tab==="register" && (
-          <div className="info-box">⚠️ Admin Key required: <strong>BT14ADMIN</strong></div>
+          <div className="info-box">⚠️ </div>
         )}
         {err && <div className="err-box">❌ {err}</div>}
 
@@ -707,9 +705,7 @@ function AuthModal({ type, onLogin, onClose }) {
           {loading ? <Spin/> : tab==="login" ? "Login →" : "Create Account →"}
         </button>
 
-        <div style={{textAlign:"center",marginTop:14,fontSize:12,color:"var(--muted)"}}>
-          {isAdmin ? "Demo: admin@bt14.gov / admin123" : "Demo: citizen@bt14.gov / citizen123"}
-        </div>
+        
       </div>
     </div>
   );
