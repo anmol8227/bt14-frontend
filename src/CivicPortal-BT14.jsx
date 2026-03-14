@@ -556,15 +556,33 @@ function Landing({ onSelect }) {
 function AuthModal({ type, onLogin, onClose }) {
   const isAdmin = type==="admin";
   const [tab, setTab] = useState("login"); // login | register | forgot | reset-verify | reset-new
-  const [form, setForm] = useState({ name:"", email:"", password:"", adminKey:"", answers:["","",""], newPassword:"" });
+  const [form, setForm] = useState({ name:"", email:"", password:"", adminKey:"", answers:["","",""], securityAnswers:["","",""], newPassword:"" });
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
   const [resetState, setResetState] = useState({ userId:null, questions:[], resetToken:null });
+  const [securityQuestions, setSecurityQuestions] = useState([]);
   const set = (k,v) => setForm(p=>({...p,[k]:v}));
   const setAnswer = (i,v) => setForm(p=>({ ...p, answers: p.answers.map((a,idx)=>idx===i?v:a) }));
+  const setSecAns = (i,v) => setForm(p=>({ ...p, securityAnswers: p.securityAnswers.map((a,idx)=>idx===i?v:a) }));
+
+  // Fetch security questions when register tab opens
+  useEffect(()=>{
+    if(tab==="register" && securityQuestions.length===0){
+      api("/auth/security-questions").then(d=>{
+        setSecurityQuestions(d.questions||[]);
+      }).catch(()=>{
+        // Fallback questions agar API fail ho
+        setSecurityQuestions([
+          {index:0,question:"Aapke pehle pet ka naam kya tha?"},
+          {index:1,question:"Aap kis school mein padhe?"},
+          {index:2,question:"Aapki maa ka maiden name kya hai?"},
+        ]);
+      });
+    }
+  },[tab]);
 
   const accentColor = isAdmin ? "var(--gold)" : "var(--blue)";
   const accentBg    = isAdmin ? "rgba(245,158,11,0.1)" : "rgba(59,130,246,0.1)";
@@ -575,7 +593,7 @@ function AuthModal({ type, onLogin, onClose }) {
     try {
       const body = tab==="login"
         ? { email:form.email, password:form.password }
-        : { name:form.name, email:form.email, password:form.password, role:isAdmin?"admin":"citizen", adminKey:form.adminKey };
+        : { name:form.name, email:form.email, password:form.password, role:isAdmin?"admin":"citizen", adminKey:form.adminKey, securityAnswers:form.securityAnswers };
       const data = await api(`/auth/${tab}`, "POST", body);
       if(isAdmin && data.user.role!=="admin") throw new Error("Admin account required. Register with admin key.");
       if(!isAdmin && data.user.role==="admin") throw new Error("Use Admin panel for admin accounts.");
@@ -719,6 +737,18 @@ function AuthModal({ type, onLogin, onClose }) {
               <input className="inp inp-admin" placeholder="Enter admin key" value={form.adminKey} onChange={e=>set("adminKey",e.target.value)}/>
             </div>
           )}
+          {/* Security Questions — required by backend */}
+          <div style={{background:"rgba(139,92,246,0.06)",border:"1px solid rgba(139,92,246,0.2)",borderRadius:10,padding:"14px",marginBottom:14}}>
+            <div style={{fontSize:12,fontWeight:600,color:"var(--purple)",marginBottom:10}}>🔐 Security Questions (Password reset ke liye)</div>
+            {securityQuestions.length===0 ? (
+              <div style={{fontSize:12,color:"var(--muted)",display:"flex",alignItems:"center",gap:8}}><span className="spin" style={{width:14,height:14}}/> Questions load ho rahe hain…</div>
+            ) : securityQuestions.map((q,i)=>(
+              <div className="inp-wrap" key={i} style={{marginBottom:i===2?0:10}}>
+                <label className="inp-label">Q{i+1}: {q.question}</label>
+                <input className="inp" placeholder="Apna jawab likho…" value={form.securityAnswers[i]} onChange={e=>setSecAns(i,e.target.value)}/>
+              </div>
+            ))}
+          </div>
           <button className="submit-btn" disabled={loading} style={{background:accentColor,color:isAdmin?"#07090f":"#fff",marginTop:4}} onClick={submit}>
             {loading ? <Spin/> : "Create Account →"}
           </button>
